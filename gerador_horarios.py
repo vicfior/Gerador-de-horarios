@@ -1,5 +1,6 @@
 import random
 import copy
+import matplotlib.pyplot as plt
 
 # Lista de dias, horários, professores, turmas, disciplinas e salas
 lista_dias = ['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira']
@@ -275,7 +276,7 @@ def mutacao(populacao, taxa_mutacao):
     return populacao
 
 def imprimir_grade(horario, geracao_encontrada, numero_solucao):
-    """Função auxiliar para organizar e imprimir a grade na tela"""
+    """Função auxiliar para organizar e imprimir a grade no terminal"""
     ordem_dias = {
         'segunda-feira': 1,
         'terça-feira': 2,
@@ -303,8 +304,7 @@ def imprimir_grade(horario, geracao_encontrada, numero_solucao):
 
 def main():
     TAMANHO_POP = 50
-    AULAS_GRADE = 20
-    GERACOES = 100 # Voltei para 100 como no seu teste
+    GERACOES = 100
     TAXA_CRUZAMENTO = 0.8
     TAXA_MUTACAO = 0.1
 
@@ -313,18 +313,20 @@ def main():
     # Lista para guardar o "Hall da Fama"
     solucoes_perfeitas = []
 
+    # Lista para plotar o gráfico no final
+    historico_melhor_fitness = []
+
     for geracao in range(GERACOES):
         notas = funcao_fitness(populacao_atual)
         maior_nota = max(notas)
+        historico_melhor_fitness.append(maior_nota)
         indice_campeao = notas.index(maior_nota)
         melhor_horario = populacao_atual[indice_campeao]
 
-        # Imprime a linha de acompanhamento normalmente
         if maior_nota == 1.0:
             print(f"-> Geração {geracao:03d} | Melhor Nota: {maior_nota:.4f} (Solução Perfeita!)")
             
-            # Guarda um DICIONÁRIO na lista, contendo a geração e uma CÓPIA da grade
-            # (Usamos list() para copiar, senão a mutação estraga o campeão salvo)
+            # Guarda um DICIONÁRIO na lista, contendo a geração e uma cópia da grade
             solucoes_perfeitas.append({
                 'geracao': geracao,
                 'grade': copy.deepcopy(melhor_horario) 
@@ -332,14 +334,10 @@ def main():
         else:
             print(f"-> Geração {geracao:03d} | Melhor Nota: {maior_nota:.4f}")
 
-        # Evolução continua...
         pais = selecao_ranking(populacao_atual, notas)
         filhos = cruzamento(pais, TAXA_CRUZAMENTO)
         populacao_atual = mutacao(filhos, TAXA_MUTACAO)
 
-    # ==========================================
-    # CERIMÔNIA DE PREMIAÇÃO (PÓS-LAÇO)
-    # ==========================================
     print("\n\n" + "*"*80)
     print(" RELATÓRIO FINAL DE EVOLUÇÃO ".center(80, "*"))
     print("*"*80)
@@ -348,13 +346,24 @@ def main():
     print(f"\nO Algoritmo encontrou {total} soluções perfeitas em {GERACOES} gerações.\n")
     
     if total > 0:
-        # Imprime o Hall da Fama!
         contador = 1
         for campeao in solucoes_perfeitas:
             imprimir_grade(campeao['grade'], campeao['geracao'], contador)
             contador += 1
     else:
-        print("Infelizmente, o algoritmo não convergiu para uma nota 1.0 nesta execução.")
+        print("O algoritmo não convergiu para uma nota 1.0 nesta execução.")
+
+    # Geração do gráfico
+    print("\nGerando gráfico de evolução da aptidão (fitness)...")
+    plt.figure(figsize=(10, 6))
+    plt.plot(range(GERACOES), historico_melhor_fitness, marker='o', linestyle='-', color='b', markersize=4)
+    plt.title('Evolução da Melhor Aptidão (Fitness) ao Longo das Gerações', fontsize=14)
+    plt.xlabel('Gerações', fontsize=12)
+    plt.ylabel('Aptidão Máxima (1.0 = Sem Conflitos)', fontsize=12)
+    plt.grid(True, linestyle='--', alpha=0.7)
+    plt.tight_layout()   
+    plt.savefig('grafico_evolucao_fitness.png')
+    print("Gráfico salvo com sucesso como 'grafico_evolucao_fitness.png'!")
 
 if __name__ == "__main__":
     main()
