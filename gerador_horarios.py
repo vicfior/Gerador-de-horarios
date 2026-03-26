@@ -1,4 +1,5 @@
 import random
+import copy
 
 # Lista de dias, horários, professores, turmas, disciplinas e salas
 lista_dias = ['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira']
@@ -126,6 +127,13 @@ def contar_conflitos(cromossomo):
                 aula_atual['horario'] == aula_comparada['horario'] and
                 aula_atual['professor'] == aula_comparada['professor']):
                 count += 1
+
+            # conflito de dias e horários iguais para a mesma sala
+            if (aula_atual['dia'] == aula_comparada['dia'] and
+                aula_atual['horario'] == aula_comparada['horario'] and
+                aula_atual['sala'] == aula_comparada['sala']):
+                count += 1
+
             # conflito de dias e horários iguais para a mesma turma
             if (aula_atual['dia'] == aula_comparada['dia'] and
                 aula_atual['horario'] == aula_comparada['horario'] and
@@ -266,44 +274,8 @@ def mutacao(populacao, taxa_mutacao):
 
     return populacao
 
-def main():
-    """
-    Função principal do programa.
-
-    Executa o algoritmo genético para encontrar o melhor horário para as disciplinas.
-
-    Parameters
-    ----------
-    None
-
-    Returns
-    -------
-    None
-    """
-    TAMANHO_POP = 50
-    GERACOES = 100
-    TAXA_CRUZAMENTO = 0.8
-    TAXA_MUTACAO = 0.1
-
-    populacao_atual = newpop(TAMANHO_POP)
-    melhor_horario = None
-
-    for geracao in range(GERACOES):
-        notas = funcao_fitness(populacao_atual)
-        maior_nota = max(notas)
-        indice_campeao = notas.index(maior_nota)
-        melhor_horario = populacao_atual[indice_campeao]
-
-        print(f"-> Geração {geracao:03d} | Melhor Nota: {maior_nota:.4f}")
-
-        if maior_nota == 1.0:
-            print("Horário perfeito")
-            break
-
-        pais = selecao_ranking(populacao_atual, notas)
-        filhos = cruzamento(pais, TAXA_CRUZAMENTO)
-        populacao_atual = mutacao(filhos, TAXA_MUTACAO)
-
+def imprimir_grade(horario, geracao_encontrada, numero_solucao):
+    """Função auxiliar para organizar e imprimir a grade na tela"""
     ordem_dias = {
         'segunda-feira': 1,
         'terça-feira': 2,
@@ -311,19 +283,78 @@ def main():
         'quinta-feira': 4,
         'sexta-feira': 5
     }
-
-    melhor_horario.sort(key=lambda aula: (ordem_dias[aula['dia']], aula['horario']))
-
-    print("\n--- GRADE DE HORÁRIO GERADA ---")
+    
+    horario.sort(key=lambda aula: (ordem_dias[aula['dia']], aula['horario']))
+    
+    print("\n" + "="*80)
+    titulo = f"🏆 SOLUÇÃO PERFEITA #{numero_solucao} (Encontrada na Geração {geracao_encontrada:03d}) 🏆"
+    print(titulo.center(80))
+    print("="*80)
     
     dia_atual = ""
-    
-    for aula in melhor_horario:
+    for aula in horario:
         if aula['dia'] != dia_atual:
-            print("-" * 80)
+            print("-" * 80) 
             dia_atual = aula['dia']
             
         print(f"[{aula['dia']:>13} | {aula['horario']:>14}] {aula['disciplina']} ({aula['turma']}) -> Prof. {aula['professor']} na Sala {aula['sala']}")
+    print("="*80 + "\n")
+
+
+def main():
+    TAMANHO_POP = 50
+    AULAS_GRADE = 20
+    GERACOES = 100 # Voltei para 100 como no seu teste
+    TAXA_CRUZAMENTO = 0.8
+    TAXA_MUTACAO = 0.1
+
+    populacao_atual = newpop(TAMANHO_POP)
+    
+    # Lista para guardar o "Hall da Fama"
+    solucoes_perfeitas = []
+
+    for geracao in range(GERACOES):
+        notas = funcao_fitness(populacao_atual)
+        maior_nota = max(notas)
+        indice_campeao = notas.index(maior_nota)
+        melhor_horario = populacao_atual[indice_campeao]
+
+        # Imprime a linha de acompanhamento normalmente
+        if maior_nota == 1.0:
+            print(f"-> Geração {geracao:03d} | Melhor Nota: {maior_nota:.4f} (Solução Perfeita!)")
+            
+            # Guarda um DICIONÁRIO na lista, contendo a geração e uma CÓPIA da grade
+            # (Usamos list() para copiar, senão a mutação estraga o campeão salvo)
+            solucoes_perfeitas.append({
+                'geracao': geracao,
+                'grade': copy.deepcopy(melhor_horario) 
+            })
+        else:
+            print(f"-> Geração {geracao:03d} | Melhor Nota: {maior_nota:.4f}")
+
+        # Evolução continua...
+        pais = selecao_ranking(populacao_atual, notas)
+        filhos = cruzamento(pais, TAXA_CRUZAMENTO)
+        populacao_atual = mutacao(filhos, TAXA_MUTACAO)
+
+    # ==========================================
+    # CERIMÔNIA DE PREMIAÇÃO (PÓS-LAÇO)
+    # ==========================================
+    print("\n\n" + "*"*80)
+    print(" RELATÓRIO FINAL DE EVOLUÇÃO ".center(80, "*"))
+    print("*"*80)
+    
+    total = len(solucoes_perfeitas)
+    print(f"\nO Algoritmo encontrou {total} soluções perfeitas em {GERACOES} gerações.\n")
+    
+    if total > 0:
+        # Imprime o Hall da Fama!
+        contador = 1
+        for campeao in solucoes_perfeitas:
+            imprimir_grade(campeao['grade'], campeao['geracao'], contador)
+            contador += 1
+    else:
+        print("Infelizmente, o algoritmo não convergiu para uma nota 1.0 nesta execução.")
 
 if __name__ == "__main__":
     main()
